@@ -1,0 +1,7 @@
+[package]
+name = "kuon-watch-gate"
+version = "0.1.0"
+edition = "2021"
+description = "Classify repeated monitoring events before optional AI review"
+license = "MIT"
+publish = false
