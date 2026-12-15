@@ -50,6 +50,30 @@ fn main() {
 Only the middle poll is eligible to skip optional review. This is a synthetic
 example. The library does not measure token usage or predict savings.
 
+## Guarding the first poll and recovery
+
+Use `decide_with_comparison` when the caller tracks previous observations.
+Only pass `Comparison::Same` after comparing the source, incident identity,
+severity and other material state. This delegates to `decide` with the same
+inputs, including the original review deadline. A matching ID alone is
+insufficient. With missing history use `First` or `Uncomparable`.
+
+```rust
+use kuon_watch_gate::{decide_with_comparison, Comparison, Delivery, Observation};
+
+fn main() {
+    let poll = |change| decide_with_comparison(
+        change, true, 100, 99, 10, 110, Observation::Normal, None, Delivery::Unattempted,
+    );
+    assert_eq!(poll(Comparison::First).0, "existing");
+    assert_eq!(poll(Comparison::Recovered).0, "existing");
+    assert_eq!(poll(Comparison::Same).0, "unchanged");
+}
+```
+
+[Transition tests](tests/transitions.rs) compare the guarded and original
+decisions across delivery states, deadline boundaries and event IDs.
+
 ## How to use the decision
 
 | First return value | Caller action |
@@ -84,7 +108,7 @@ See [the source](src/lib.rs) for precedence and all reason codes.
 上の例では初回の異常を確認し、受領済みの同一障害は再確認を省く候補にし、
 期限が来たら通常の確認に戻します。
 
-前回の状態は呼び出し側で保持してください。初回、深刻度の変化、復旧直後は
+前回の状態は呼び出し側で保持してください。`decide_with_comparison` に比較結果を渡すと、同一と確認した場合だけ従来の判定に進みます。初回、深刻度の変化、復旧直後は
 必ず通常の処理に通します。監視・通知・復旧処理は判定結果にかかわらず継続してください。
 
 ## Feedback and license

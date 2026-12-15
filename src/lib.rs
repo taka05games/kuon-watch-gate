@@ -110,3 +110,41 @@ fn valid_event_id(event_id: Option<&str>) -> Option<&str> {
 fn valid_ack(ack: &str) -> bool {
     !ack.trim().is_empty() && ack.len() <= 64
 }
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Comparison {
+    First,
+    Recovered,
+    Changed,
+    Uncomparable,
+    Same,
+}
+
+pub fn decide_with_comparison(
+    comparison: Comparison,
+    verified_source: bool,
+    now: u64,
+    observed: u64,
+    max_age: u64,
+    reevaluate_at: u64,
+    observation: Observation,
+    event_id: Option<&str>,
+    delivery: Delivery<'_>,
+) -> (&'static str, &'static str) {
+    match comparison {
+        Comparison::First => ("existing", "first"),
+        Comparison::Recovered => ("existing", "recovered"),
+        Comparison::Changed => ("existing", "changed"),
+        Comparison::Uncomparable => ("existing", "uncomparable"),
+        Comparison::Same => decide(
+            verified_source,
+            now,
+            observed,
+            max_age,
+            reevaluate_at,
+            observation,
+            event_id,
+            delivery,
+        ),
+    }
+}
